@@ -1,0 +1,37 @@
+---
+- name: "03 | Verify VPN Kill-Switch, NVIDIA GPU NVENC & Stack Health"
+  hosts: media_lxc
+  gather_facts: false
+
+  tasks:
+    - name: Wait briefly for Gluetun VPN tunnel and qBittorrent to stabilize
+      ansible.builtin.pause:
+        seconds: 10
+
+    - name: Check qBittorrent external egress IP (must match your wg-easy server IP)
+      ansible.builtin.command: docker exec qbittorrent curl -sf --max-time 15 https://ipinfo.io/ip
+      register: qbit_ip
+      retries: 3
+      delay: 5
+      until: qbit_ip.rc == 0
+      changed_when: false
+
+    - name: Verify NVIDIA GPU is visible inside Jellyfin container
+      ansible.builtin.command: docker exec jellyfin nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
+      register: jellyfin_gpu
+      changed_when: false
+
+    - name: Check running container status
+      ansible.builtin.command: docker compose ps --format "table {{ '{{' }}.Name{{ '}}' }}\t{{ '{{' }}.Status{{ '}}' }}"
+      args:
+        chdir: "{{ stack_dir }}"
+      register: compose_ps
+      changed_when: false
+
+    - name: Print verification summary
+      ansible.builtin.debug:
+        msg:
+          - "qBittorrent Public IP (MUST be wg-easy VPN IP): {{ qbit_ip.stdout | trim }}"
+          - "Jellyfin NVIDIA GPU: {{ jellyfin_gpu.stdout | trim }}"
+          - "Homepage Dashboard: {{ url_scheme }}://{{ base_domain }}"
+          - "{{ compose_ps.stdout_lines }}"

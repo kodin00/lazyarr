@@ -1,0 +1,63 @@
+---
+- name: "01 | Configure Proxmox Host (Local Bind-Mount + NVIDIA GPU + TUN)"
+  hosts: proxmox_host
+  gather_facts: false
+
+  tasks:
+    - name: Ensure TUN kernel module is loaded now (required for Gluetun)
+      ansible.builtin.command: modprobe tun
+      changed_when: false
+
+    - name: Ensure TUN kernel module loads on boot
+      ansible.builtin.lineinfile:
+        path: /etc/modules
+        line: tun
+        create: true
+        mode: "0644"
+
+    - name: Verify local media path exists on Proxmox host
+      ansible.builtin.stat:
+        path: "{{ host_media_path }}"
+      register: host_media_stat
+
+    - name: Fail if host_media_path does not exist
+      ansible.builtin.fail:
+        msg: "Host path {{ host_media_path }} does not exist on the Proxmox host!"
+      when: not host_media_stat.stat.exists
+
+    - name: Configure LXC features, local bind-mount (mp0), NVIDIA GPU (dev0-dev3), and TUN (dev4)
+      ansible.builtin.lineinfile:
+        path: "/etc/pve/lxc/{{ lxc_ctid }}.conf"
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+      loop:
+        - { regexp: '^features:', line: 'features: nesting=1,keyctl=1' }
+        - { regexp: '^mp0:', line: 'mp0: {{ host_media_path }},mp={{ lxc_mount_point }}' }
+        - { regexp: '^dev0:', line: 'dev0: /dev/nvidia0' }
+        - { regexp: '^dev1:', line: 'dev1: /dev/nvidiactl' }
+        - { regexp: '^dev2:', line: 'dev2: /dev/nvidia-uvm' }
+        - { regexp: '^dev3:', line: 'dev3: /dev/nvidia-uvm-tools' }
+        - { regexp: '^dev4:', line: 'dev4: /dev/net/tun,uid=0,gid=0,mode=0666' }
+      register: lxc_conf_result
+
+    - name: Full stop/start LXC if Proxmox config changed (required for mp0/dev passthrough)
+      ansible.builtin.shell: |
+        pct stop {{ lxc_ctid }} || true
+        pct start {{ lxc_ctid }}
+      when: lxc_conf_result.changed
+      changed_when: true
+
+    - name: Check if nvidia-smi already works inside Media LXC
+      ansible.builtin.command: "pct exec {{ lxc_ctid }} -- nvidia-smi"
+      register: lxc_nvidia_check
+      failed_when: false
+      changed_when: false
+
+    - name: Push host NVIDIA .run driver into Media LXC and install (disk tmpdir + headless flags)
+      ansible.builtin.shell: |
+        set -e
+        DRIVER_BASENAME="$(basename '{{ nvidia_driver_run }}')"
+        pct push {{ lxc_ctid }} '{{ nvidia_driver_run }}' "/root/${DRIVER_BASENAME}"
+        pct exec {{ lxc_ctid }} -- bash -c "mkdir -p /root/nvtmp && chmod +x /root/${DRIVER_BASENAME} && /root/${DRIVER_BASENAME} --tmpdir /root/nvtmp --no-kernel-modules --no-questions --ui=none --no-install-compat32-libs --silent && rm -rf /root/nvtmp"
+      when: lxc_nvidia_check.rc != 0
+      changed_when: true

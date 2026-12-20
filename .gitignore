@@ -1,0 +1,21 @@
+# Secrets & Environment
+.env
+ansible/inventory/group_vars/all/vars.yml
+ansible/inventory/group_vars/all/vault.yml
+ansible/inventory/hosts.yml
+.vault_pass
+
+# Terraform
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/terraform.tfvars
+terraform/*.tfvars.json
+terraform/crash.log
+terraform/override.tf
+terraform/override.tf.json
+
+# OS / Editor
+.DS_Store
+*.swp
+*.retry

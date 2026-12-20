@@ -1,0 +1,40 @@
+---
+# Copy to vars.yml and customize (vars.yml is gitignored)
+
+# Proxmox Container ID (must match terraform/terraform.tfvars -> lxc_vm_id)
+lxc_ctid: 200
+
+# Local Proxmox host path / ZFS subvol bind-mounted into the LXC; stack uses <lxc_mount_point>/media
+host_media_path: "/tank/subvol-100-disk-0"
+lxc_mount_point: "/mnt/storage"
+media_root: "/mnt/storage/media"
+
+# Path to the host's matching NVIDIA .run installer on the Proxmox host
+nvidia_driver_run: "/root/NVIDIA-Linux-x86_64-550.xx.xx.run"
+
+# Paths inside the Media LXC
+stack_dir: "/opt/media-stack"
+config_root: "/opt/media-stack/config"
+
+# System / Permissions
+tz: "UTC"
+puid: 1000
+pgid: 1000
+
+# Networking & Declarative Traefik Domain
+lxc_ip: "192.168.1.50"
+# Comma-separated LAN VLANs allowed past Gluetun's kill-switch firewall.
+# Include BOTH the LXC VLAN and any client VLAN (e.g. "192.168.20.0/24,192.168.10.0/24").
+# NEVER use 10.0.0.0/8 — it overlaps wg-easy's 10.8.0.x tunnel subnet!
+local_subnet: "192.168.1.0/24"
+qbit_webui_port: 8080
+
+# Use your local DNS domain (e.g. home.lan) OR zero-DNS `<ip-with-dashes>.nip.io`
+base_domain: "home.lan"
+url_scheme: "http"
+
+# WireGuard non-secret endpoint info (IP ONLY — Gluetun rejects hostnames!)
+wg_endpoint_ip: "203.0.113.10"
+wg_endpoint_port: 51820
+# Exact IPv4-only client address from wg-easy .conf (omit any IPv6 address)
+wg_client_address: "10.8.0.2/32"

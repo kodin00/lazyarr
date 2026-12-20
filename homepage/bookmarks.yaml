@@ -1,0 +1,11 @@
+---
+- Guides & Tools:
+    - TRaSH Guides:
+        - abbr: TG
+          href: https://trash-guides.info/
+    - Homepage Docs:
+        - abbr: HP
+          href: https://gethomepage.dev/
+    - Traefik Docs:
+        - abbr: TF
+          href: https://doc.traefik.io/traefik/

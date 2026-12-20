@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LazyArr — Proxmox + NVIDIA Setup Deck</title>
+  <style>
+    :root {
+      --bg-grad: linear-gradient(145deg, #0b0713 0%, #160d28 52%, #21123b 100%);
+      --rail: rgba(15, 10, 26, 0.92);
+      --plate: rgba(24, 16, 42, 0.86);
+      --plate-solid: #18102a;
+      --rule: #342454;
+      --rule-strong: #4e377d;
+      --ink: #f4f0fc;
+      --muted: #bfb4d6;
+      --accent: #9f7aea;
+      --accent-strong: #7c3aed;
+      --accent-soft: rgba(124, 58, 237, 0.24);
+      --var-hl: #fbbf24;
+      --code-bg: #090611;
+      --code-bar: #140d24;
+      --code-fg: #ede8f7;
+      --done: #34d399;
+      --done-bg: rgba(16, 185, 129, 0.16);
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --warn-rule: #f59e0b;
+      --warn-fg: #fde68a;
+      --radius: 3px;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --sans: "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--ink);
+      min-height: 100vh;
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    aside.rail {
+      background: var(--rail);
+      border-right: 1px solid var(--rule);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .rail-head {
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 14px;
+    }
+    .rail-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .rail-sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .section-label {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+      letter-spacing: 0.05em;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--code-bg);
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 8px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mode-btn + .mode-btn { border-left: 1px solid var(--rule); }
+    .mode-btn.active {
+      background: linear-gradient(135deg, #6d28d9, #4c1d95);
+      color: #ffffff;
+    }
+
+    .fields {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .field label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .field input {
+      width: 100%;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      padding: 8px 10px;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      background: var(--code-bg);
+      color: var(--ink);
+    }
+    .field input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+      border-color: var(--accent);
+    }
+
+    .rail-foot {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .text-btn {
+      background: transparent;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius);
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .text-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: rgba(15, 10, 26, 0.9);
+      border-bottom: 1px solid var(--rule);
+      backdrop-filter: blur(10px);
+      padding: 14px 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .steps {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .step-tab {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      padding: 7px 12px;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      background: rgba(24, 16, 42, 0.7);
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .step-tab:hover { border-color: var(--accent); color: var(--ink); }
+    .step-tab.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .step-tab.done {
+      border-color: var(--done);
+      background: var(--done-bg);
+      color: var(--done);
+    }
+    .step-tab.active.done {
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .kbd-hint {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .nav-btn {
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 8px 16px;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius);
+      background: var(--plate-solid);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .nav-btn:hover:not(:disabled) { border-color: var(--accent); color: #ffffff; }
+    .nav-btn.primary {
+      background: linear-gradient(135deg, #7c3aed, #5b21b6);
+      border-color: #8b5cf6;
+      color: #ffffff;
+    }
+    .nav-btn.primary:hover:not(:disabled) { filter: brightness(1.12); }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    main.slides {
+      flex: 1;
+      padding: 34px 40px 64px;
+      max-width: 1020px;
+      width: 100%;
+    }
+
+    .slide { display: none; }
+    .slide.active { display: block; }
+
+    h1 {
+      font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      margin-bottom: 10px;
+      color: #ffffff;
+    }
+    .lead {
+      font-size: 1.03rem;
+      color: var(--muted);
+      margin-bottom: 24px;
+      max-width: 76ch;
+      line-height: 1.6;
+    }
+
+    .cols-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .box {
+      background: var(--plate);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .box h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--rule);
+      color: #ffffff;
+    }
+    .box ul { padding-left: 19px; }
+    .box li, .box p {
+      font-size: 0.95rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .box li + li { margin-top: 6px; }
+    .box strong { color: var(--ink); }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: rgba(139, 92, 246, 0.16);
+      color: #e9d5ff;
+      padding: 2px 6px;
+      border-radius: var(--radius);
+    }
+    .val-inline {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      font-weight: 700;
+      color: var(--var-hl);
+    }
+
+    .cmd {
+      background: var(--code-bg);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      margin: 12px 0 18px;
+      overflow: hidden;
+    }
+    .cmd.is-copied {
+      border-color: var(--done);
+    }
+    .cmd-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 14px;
+      background: var(--code-bar);
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .copy-btn {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius);
+      background: rgba(124, 58, 237, 0.16);
+      color: var(--ink);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: #ffffff; }
+    .cmd.is-copied .copy-btn {
+      background: #059669;
+      border-color: var(--done);
+      color: #ffffff;
+    }
+    .cmd pre {
+      padding: 15px 17px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--code-fg);
+    }
+    .cmd pre code {
+      background: none;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+    }
+    .v {
+      color: var(--var-hl);
+      font-weight: 700;
+    }
+
+    .note {
+      background: var(--warn-bg);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-left: 3px solid var(--warn-rule);
+      border-radius: var(--radius);
+      padding: 13px 16px;
+      font-size: 0.93rem;
+      color: var(--warn-fg);
+      margin-top: 14px;
+      line-height: 1.58;
+    }
+    .note strong { color: #ffffff; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--plate);
+      border: 1px solid var(--rule);
+      font-size: 0.94rem;
+      margin-top: 8px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 13px;
+      border-bottom: 1px solid var(--rule);
+    }
+    th {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--code-bar);
+      color: var(--muted);
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr 34px 1.45fr;
+      align-items: stretch;
+      margin-bottom: 20px;
+    }
+    .flow-node {
+      background: var(--plate);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .flow-node strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .flow-node p {
+      font-size: 0.94rem;
+      color: var(--muted);
+      line-height: 1.58;
+    }
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    @media (max-width: 960px) {
+      .app { grid-template-columns: 1fr; }
+      aside.rail {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--rule);
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      main.slides { padding: 24px 18px 44px; }
+      .cols-2, .flow { grid-template-columns: 1fr; }
+      .flow-arrow { padding: 6px 0; transform: rotate(90deg); }
+      .topbar { padding: 12px 16px; }
+      .kbd-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- LEFT RAIL: LIVE VARIABLES -->
+    <aside class="rail">
+      <div class="rail-head">
+        <div class="rail-title">LazyArr Setup</div>
+        <div class="rail-sub">Edit values below — every command updates live. Press Enter or Esc to jump back to arrow-key navigation.</div>
+      </div>
+
+      <div>
+        <div class="section-label">Deploy Mode</div>
+        <div class="mode-switch">
+          <button class="mode-btn active" id="modeAuto" onclick="setMode('auto')">TF + Ansible</button>
+          <button class="mode-btn" id="modeManual" onclick="setMode('manual')">Manual SSH</button>
+        </div>
+      </div>
+
+      <div class="fields">
+        <div class="field">
+          <label for="in_ctid">LXC CTID</label>
+          <input id="in_ctid" data-var="CTID" value="200" />
+        </div>
+        <div class="field">
+          <label for="in_lxc_ip">LXC Static IP</label>
+          <input id="in_lxc_ip" data-var="LXC_IP" value="192.168.1.50" />
+        </div>
+        <div class="field">
+          <label for="in_tank">Host Disk Path</label>
+          <input id="in_tank" data-var="TANK_PATH" value="/tank/subvol-100-disk-0" />
+        </div>
+        <div class="field">
+          <label for="in_mp">LXC Mount Path</label>
+          <input id="in_mp" data-var="LXC_MP" value="/mnt/storage" />
+        </div>
+        <div class="field">
+          <label for="in_nvrun">NVIDIA .run Filename</label>
+          <input id="in_nvrun" data-var="NVIDIA_RUN" value="NVIDIA-Linux-x86_64-550.xx.xx.run" />
+        </div>
+        <div class="field">
+          <label for="in_domain">Base Domain</label>
+          <input id="in_domain" data-var="BASE_DOMAIN" value="home.lan" />
+        </div>
+        <div class="field">
+          <label for="in_subnets">Client VLANs (Gluetun)</label>
+          <input id="in_subnets" data-var="LOCAL_SUBNET" value="192.168.1.0/24" />
+        </div>
+      </div>
+
+      <div class="rail-foot">
+        <span id="copyCounter">0 copied</span>
+        <button class="text-btn" onclick="resetCopied()">Reset</button>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <div class="stage">
+      <header class="topbar">
+        <div class="steps" id="stepTabs"></div>
+        <div class="nav-actions">
+          <span class="kbd-hint">&larr; / &rarr;</span>
+          <button class="nav-btn" id="prevBtn" onclick="go(-1)">&larr; Prev</button>
+          <button class="nav-btn primary" id="nextBtn" onclick="go(1)">Next &rarr;</button>
+        </div>
+      </header>
+
+      <main class="slides">
+        <!-- SLIDE 1: MAP (BOTH MODES) -->
+        <section class="slide" data-modes="auto,manual" data-label="1. Map">
+          <h1>Single-Node Proxmox Architecture</h1>
+          <p class="lead">Everything lives on one Proxmox VE 9 host: direct bind-mount from <code><span class="val-inline" data-bind="TANK_PATH"></span></code> to <code><span class="val-inline" data-bind="LXC_MP"></span></code> (stack uses <code><span class="val-inline" data-bind="LXC_MP"></span>/media</code>), shared NVIDIA NVENC, and qBittorrent locked behind Gluetun + <code>wg-easy</code>.</p>
+
+          <div class="flow">
+            <div class="flow-node">
+              <strong>Proxmox VE 9 Host</strong>
+              <p>Direct bind-mount: <code>mp0: <span class="val-inline" data-bind="TANK_PATH"></span> &rarr; <span class="val-inline" data-bind="LXC_MP"></span></code><br />
+              Shared NVIDIA GPU: <code>dev0..dev3</code> (<code>/dev/nvidia*</code>)<br />
+              VPN tunnel device: <code>dev4: /dev/net/tun</code></p>
+            </div>
+            <div class="flow-arrow">&rarr;</div>
+            <div class="flow-node">
+              <strong>Debian 13 LXC <span class="val-inline" data-bind="CTID"></span> (<span class="val-inline" data-bind="LXC_IP"></span>)</strong>
+              <p>14 pinned containers (zero <code>:latest</code>): Traefik, Homepage, Gluetun &larr; qBittorrent, Prowlarr, FlareSolverr (<code>pr-1300</code>), Cleanuparr, Sonarr, Radarr, Lidarr, Bazarr, Jellyfin (NVENC), Seerr, Navidrome.</p>
+            </div>
+          </div>
+
+          <div class="cols-2">
+            <div class="box">
+              <h3>Budget LXC Spec (2c / 4 GB / 20 GB)</h3>
+              <ul>
+                <li><strong>RAM:</strong> ~2.5 GB idle, ~4 GB peak (FlareSolverr Chrome + 5 .NET apps). Set 4 GB RAM + 2 GB swap.</li>
+                <li><strong>Shared GPU VRAM:</strong> Jellyfin 4K transcode uses ~400 MB. Set an idle unload timeout (e.g. Ollama <code>KEEP_ALIVE=5m</code>) if sharing VRAM with AI workloads.</li>
+                <li><strong>ZFS Safety:</strong> If sharing another LXC's subvolume, never delete the owning CT without detaching that disk first.</li>
+              </ul>
+            </div>
+            <div class="box">
+              <h3>Cross-VLAN Gluetun Rule</h3>
+              <p>Your laptop is on a different VLAN from the LXC, so <code>local_subnet</code> must include <strong>every client VLAN</strong>: <span class="val-inline" data-bind="LOCAL_SUBNET"></span>. Never use <code>10.0.0.0/8</code>—it overlaps <code>wg-easy</code>'s <code>10.8.0.x</code> tunnel subnet and breaks routing.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE: AUTO 1 — PVE TOKEN, TEMPLATE & ZFS ACLS -->
+        <section class="slide" data-modes="auto" data-label="2. Proxmox Prep">
+          <h1>Proxmox Token, Template &amp; ZFS ACLs</h1>
+          <p class="lead">Run once in the <strong>Proxmox VE 9 host shell</strong>. The ACL step lets unprivileged LXC UIDs (<code>100000</code> / <code>101000</code>) write to <code><span class="val-inline" data-bind="LXC_MP"></span>/media</code> without breaking existing NAS/Samba ownership.</p>
+
+          <div class="cmd" data-cmd-id="pve-token">
+            <div class="cmd-bar">
+              <span>Proxmox Host Shell &mdash; API User + Token (PVE 9 omits VM.Monitor)</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre><code>pveum user add terraform@pve
+pveum role add TerraformLXC -privs "Datastore.AllocateSpace Datastore.Audit SDN.Use VM.Allocate VM.Audit VM.Config.CPU VM.Config.Disk VM.Config.Memory VM.Config.Network VM.Config.Options VM.PowerMgmt"
+pveum acl modify / -user terraform@pve -role TerraformLXC
+pveum user token add terraform@pve lazyarr --privsep=0</code></pre>
+          </div>
+
+          <div class="cmd" data-cmd-id="pve-template">
+            <div class="cmd-bar">
+              <span>Proxmox Host Shell &mdash; Debian 13 Template + ZFS POSIX ACLs for Unprivileged LXC</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre data-tpl="pveam update&#10;pveam download local debian-13-standard_13.6-1_amd64.tar.zst&#10;&#10;apt install -y acl&#10;# Adjust dataset name to match your ZFS pool/subvol&#10;zfs set acltype=posixacl xattr=sa tank/subvol-100-disk-0&#10;mkdir -p {{TANK_PATH}}/media&#10;setfacl -m u:100000:rx,u:101000:rx {{TANK_PATH}}&#10;setfacl -R -m u:100000:rwx,u:101000:rwx,d:u:100000:rwx,d:u:101000:rwx {{TANK_PATH}}/media"></pre>
+          </div>
+
+          <div class="note">
+            Copy the UUID token secret immediately (Proxmox shows it once). Also ensure your SSH pubkey is in <code>/root/.ssh/authorized_keys</code> and <code>/root/<span class="val-inline" data-bind="NVIDIA_RUN"></span></code> exists on the Proxmox host.
+          </div>
+        </section>
+
+        <!-- SLIDE: AUTO 2 — TERRAFORM + ANSIBLE -->
+        <section class="slide" data-modes="auto" data-label="3. TF + Ansible">
+          <h1>Provision LXC &amp; Deploy Stack</h1>
+          <p class="lead">Run from your control machine inside the cloned <code>lazyarr</code> directory. Ansible handles <code>mp0</code>, <code>dev0..dev4</code>, pushing &amp; installing <code><span class="val-inline" data-bind="NVIDIA_RUN"></span></code> (with <code>--tmpdir /root/nvtmp</code> + headless flags), NVIDIA Container Toolkit, Docker, <code>DOCKER_GID</code> for Homepage, <code>.env</code>, and verification.</p>
+
+          <div class="cmd" data-cmd-id="mac-brew">
+            <div class="cmd-bar">
+              <span>macOS &mdash; Install Terraform (HashiCorp tap) &amp; Ansible</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre><code>brew tap hashicorp/tap
+brew install hashicorp/tap/terraform ansible</code></pre>
+          </div>
+
+          <div class="cmd" data-cmd-id="tf-apply">
+            <div class="cmd-bar">
+              <span>Control Machine &mdash; 1. Provision LXC {{CTID}} at {{LXC_IP}}</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre data-tpl="cp terraform/terraform.tfvars.example terraform/terraform.tfvars&#10;# IMPORTANT: set proxmox_node to your exact Proxmox hostname (check `hostname` on host)&#10;nano terraform/terraform.tfvars   # CTID={{CTID}}, IP={{LXC_IP}}/24, API token, SSH key&#10;make tf-init && make tf-apply"></pre>
+          </div>
+
+          <div class="cmd" data-cmd-id="ansible-deploy">
+            <div class="cmd-bar">
+              <span>Control Machine &mdash; 2. Configure Proxmox Host + GPU + Deploy All 14 Containers</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre data-tpl="cp ansible/inventory/hosts.yml.example ansible/inventory/hosts.yml&#10;cp ansible/inventory/group_vars/all/vars.yml.example ansible/inventory/group_vars/all/vars.yml&#10;cp ansible/inventory/group_vars/all/vault.yml.example ansible/inventory/group_vars/all/vault.yml&#10;# hosts.yml: set all.vars.ansible_ssh_private_key_file: ~/.ssh/&lt;private_key&gt;&#10;# vars.yml: host_media_path=&quot;{{TANK_PATH}}&quot;, lxc_mount_point=&quot;{{LXC_MP}}&quot;, media_root=&quot;{{LXC_MP}}/media&quot;, local_subnet=&quot;{{LOCAL_SUBNET}}&quot;, base_domain=&quot;{{BASE_DOMAIN}}&quot;&#10;# vars.yml: wg_client_address MUST be exact IPv4-only IP from wg-easy .conf (drop IPv6!)&#10;# vault.yml: include vault_wg_preshared_key (wg-easy generates one by default!)&#10;nano ansible/inventory/hosts.yml ansible/inventory/group_vars/all/vars.yml ansible/inventory/group_vars/all/vault.yml&#10;ansible-vault encrypt ansible/inventory/group_vars/all/vault.yml&#10;make galaxy && make deploy"></pre>
+          </div>
+        </section>
+
+        <!-- SLIDE: MANUAL 1 — PROXMOX GPU + STORAGE + TUN PASSTHROUGH -->
+        <section class="slide" data-modes="manual" data-label="2. GPU + Storage">
+          <h1>Pass NVIDIA GPU, <code><span class="val-inline" data-bind="LXC_MP"></span></code> &amp; TUN to LXC <span class="val-inline" data-bind="CTID"></span></h1>
+          <p class="lead">Run on the <strong>Proxmox Host</strong>. Passes all 4 NVIDIA devices (<code>dev0..dev3</code>), Gluetun's TUN device (<code>dev4</code>), ZFS POSIX ACLs, and your local storage bind-mount (<code>mp0</code>).</p>
+
+          <div class="cmd" data-cmd-id="man-gpu-devs">
+            <div class="cmd-bar">
+              <span>Proxmox Host &mdash; 1. ZFS ACLs + Attach GPU, TUN, {{LXC_MP}} &amp; reboot LXC {{CTID}}</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre data-tpl="apt install -y acl&#10;# Adjust dataset name to match your ZFS pool/subvol&#10;zfs set acltype=posixacl xattr=sa tank/subvol-100-disk-0&#10;mkdir -p {{TANK_PATH}}/media&#10;setfacl -m u:100000:rx,u:101000:rx {{TANK_PATH}}&#10;setfacl -R -m u:100000:rwx,u:101000:rwx,d:u:100000:rwx,d:u:101000:rwx {{TANK_PATH}}/media&#10;modprobe tun && (grep -qxF &quot;tun&quot; /etc/modules || echo &quot;tun&quot; >> /etc/modules)&#10;CTID={{CTID}}&#10;pct set $CTID \&#10;  -features nesting=1,keyctl=1 \&#10;  -mp0 {{TANK_PATH}},mp={{LXC_MP}} \&#10;  -dev0 /dev/nvidia0 \&#10;  -dev1 /dev/nvidiactl \&#10;  -dev2 /dev/nvidia-uvm \&#10;  -dev3 /dev/nvidia-uvm-tools \&#10;  -dev4 /dev/net/tun,uid=0,gid=0,mode=0666&#10;pct reboot $CTID"></pre>
+          </div>
+
+          <div class="cmd" data-cmd-id="man-gpu-verify-devs">
+            <div class="cmd-bar">
+              <span>Proxmox Host &mdash; Verify all 4 /dev/nvidia* + /dev/net/tun appear inside LXC {{CTID}}</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre data-tpl="pct exec {{CTID}} -- ls -l /dev/nvidia* /dev/net/tun"></pre>
+          </div>
+
+          <div class="cmd" data-cmd-id="man-gpu-driver">
+            <div class="cmd-bar">
+              <span>Proxmox Host &mdash; 2. Push &amp; install NVIDIA driver (disk tmpdir + headless flags)</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre data-tpl="CTID={{CTID}}&#10;pct push $CTID {{NVIDIA_RUN}} /root/{{NVIDIA_RUN}}&#10;pct exec $CTID -- bash -c &quot;mkdir -p /root/nvtmp && chmod +x /root/{{NVIDIA_RUN}} && /root/{{NVIDIA_RUN}} --tmpdir /root/nvtmp --no-kernel-modules --no-questions --ui=none --no-install-compat32-libs --silent && rm -rf /root/nvtmp&quot;&#10;pct exec $CTID -- nvidia-smi"></pre>
+          </div>
+
+          <div class="note">
+            <strong>Why those extra flags?</strong> <code>--tmpdir /root/nvtmp</code> avoids LXC <code>/tmp</code> tmpfs size/<code>noexec</code> stalls (~1 GB unpack), and <code>--no-questions --ui=none --no-install-compat32-libs</code> skips hidden headless prompts that hang under <code>--silent</code>.
+          </div>
+        </section>
+
+        <!-- SLIDE: MANUAL 2 — DOCKER + NVIDIA TOOLKIT -->
+        <section class="slide" data-modes="manual" data-label="3. Docker + NV-CTK">
+          <h1>Install Docker &amp; NVIDIA Container Toolkit</h1>
+          <p class="lead">Run from the <strong>Proxmox Host</strong> (executes inside LXC <span class="val-inline" data-bind="CTID"></span>). Installs Docker + NVIDIA Container Toolkit and sets <code>no-cgroups = true</code>.</p>
+
+          <div class="cmd" data-cmd-id="man-docker-install">
+            <div class="cmd-bar">
+              <span>Proxmox Host &mdash; 1. Install Docker Engine &amp; Compose v2 inside LXC {{CTID}}</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre data-tpl="pct exec {{CTID}} -- bash -c '&#10;  apt update && apt install -y ca-certificates curl gnupg&#10;  install -m 0755 -d /etc/apt/keyrings&#10;  curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc&#10;  chmod a+r /etc/apt/keyrings/docker.asc&#10;  cat &lt;&lt;EOF &gt; /etc/apt/sources.list.d/docker.sources&#10;Types: deb&#10;URIs: https://download.docker.com/linux/debian&#10;Suites: $(. /etc/os-release && echo &quot;$VERSION_CODENAME&quot;)&#10;Components: stable&#10;Architectures: $(dpkg --print-architecture)&#10;Signed-By: /etc/apt/keyrings/docker.asc&#10;EOF&#10;  apt update && apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin&#10;'"></pre>
+          </div>
+
+          <div class="cmd" data-cmd-id="man-nv-ctk">
+            <div class="cmd-bar">
+              <span>Proxmox Host &mdash; 2. Install NVIDIA Container Toolkit &amp; disable cgroups inside LXC {{CTID}}</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre data-tpl="pct exec {{CTID}} -- bash -c '&#10;  apt update && apt install -y curl gnupg2&#10;  curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg&#10;  curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | sed &quot;s#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g&quot; &gt; /etc/apt/sources.list.d/nvidia-container-toolkit.list&#10;  apt update && apt install -y nvidia-container-toolkit&#10;  nvidia-ctk runtime configure --runtime=docker&#10;  sed -i &quot;s/^#no-cgroups = false/no-cgroups = true/&quot; /etc/nvidia-container-runtime/config.toml&#10;  systemctl restart docker&#10;'"></pre>
+          </div>
+
+          <div class="cmd" data-cmd-id="man-nv-docker-test">
+            <div class="cmd-bar">
+              <span>Proxmox Host &mdash; 3. Verify NVIDIA GPU works inside Docker</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre data-tpl="pct exec {{CTID}} -- docker run --rm --gpus all nvidia/cuda:12.6.0-base-ubuntu22.04 nvidia-smi"></pre>
+          </div>
+
+          <div class="note">
+            <strong>Why Compose needs BOTH <code>devices:</code> and <code>deploy:</code>:</strong> With <code>no-cgroups = true</code>, the toolkit injects CUDA/NVENC libraries via <code>deploy:</code> while explicit <code>devices:</code> adds <code>/dev/nvidia*</code> to Docker's cgroupv2 allowlist. Already configured in <code>docker-compose.yml</code>.
+          </div>
+        </section>
+
+        <!-- SLIDE: MANUAL 3 — LXC FOLDERS & ENV -->
+        <section class="slide" data-modes="manual" data-label="4. Folders + .env">
+          <h1>Create Folders, <code>.env</code> &amp; Launch</h1>
+          <p class="lead">Run inside <strong>LXC <span class="val-inline" data-bind="CTID"></span> (<span class="val-inline" data-bind="LXC_IP"></span>)</strong> from your copied <code>lazyarr</code> directory.</p>
+
+          <div class="cmd" data-cmd-id="man-folders">
+            <div class="cmd-bar">
+              <span>LXC {{CTID}} &mdash; Folders, Permissions &amp; acme.json</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre data-tpl="mkdir -p /opt/media-stack/config/{traefik,gluetun,qbittorrent,prowlarr,cleanuparr,sonarr,radarr,lidarr,bazarr,jellyfin/{config,cache},seerr,navidrome}&#10;touch /opt/media-stack/config/traefik/acme.json && chmod 600 /opt/media-stack/config/traefik/acme.json&#10;mkdir -p {{LXC_MP}}/media/{torrents/{movies,tv,music},movies,tv,music}&#10;chown -R 1000:1000 /opt/media-stack/config ./homepage"></pre>
+          </div>
+
+          <div class="cmd" data-cmd-id="man-env">
+            <div class="cmd-bar">
+              <span>LXC {{CTID}} &mdash; Generate .env (auto-sets DOCKER_GID for Homepage) &amp; start</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre data-tpl="cp .env.example .env&#10;sed -i &quot;s|^DOCKER_GID=.*|DOCKER_GID=$(stat -c '%g' /var/run/docker.sock)|&quot; .env&#10;sed -i 's|^MEDIA_ROOT=.*|MEDIA_ROOT={{LXC_MP}}/media|' .env&#10;sed -i 's|^LXC_IP=.*|LXC_IP={{LXC_IP}}|' .env&#10;sed -i 's|^LOCAL_SUBNET=.*|LOCAL_SUBNET={{LOCAL_SUBNET}}|' .env&#10;sed -i 's|^BASE_DOMAIN=.*|BASE_DOMAIN={{BASE_DOMAIN}}|' .env&#10;nano .env   # paste WG_ENDPOINT_IP (IP only), WG_SERVER_PUBLIC_KEY, WG_CLIENT_PRIVATE_KEY, WG_PRESHARED_KEY, WG_CLIENT_ADDRESS (IPv4 only!)&#10;docker compose up -d"></pre>
+          </div>
+
+          <div class="note">
+            <strong>Ubiquiti Local DNS:</strong> Under <strong>Settings &rarr; Policy Engine &rarr; Create Policy &rarr; DNS &rarr; Host (A)</strong>, point <code><span class="val-inline" data-bind="BASE_DOMAIN"></span></code> and each service subdomain to <code><span class="val-inline" data-bind="LXC_IP"></span></code>, then flush Mac DNS: <code>sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder</code>.
+          </div>
+        </section>
+
+        <!-- SLIDE: VERIFY (BOTH MODES) -->
+        <section class="slide" data-modes="auto,manual" data-label="5. Verify">
+          <h1>Verify VPN Leak &amp; NVIDIA GPU in Jellyfin</h1>
+          <p class="lead">Run inside <strong>LXC <span class="val-inline" data-bind="CTID"></span></strong> before adding a single torrent. Never skip the IP check.</p>
+
+          <div class="cmd" data-cmd-id="ver-vpn">
+            <div class="cmd-bar">
+              <span>LXC {{CTID}} &mdash; 1. Must print your wg-easy server IP, NOT your home ISP IP</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre><code>docker exec qbittorrent curl -s https://ipinfo.io/ip</code></pre>
+          </div>
+
+          <div class="cmd" data-cmd-id="ver-gpu">
+            <div class="cmd-bar">
+              <span>LXC {{CTID}} &mdash; 2. Verify Jellyfin sees your NVIDIA GPU</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre><code>docker exec jellyfin nvidia-smi</code></pre>
+          </div>
+
+          <div class="cmd" data-cmd-id="ver-qbit-pass">
+            <div class="cmd-bar">
+              <span>LXC {{CTID}} &mdash; 3. Grab qBittorrent initial temporary password</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre><code>docker logs qbittorrent | grep -i password</code></pre>
+          </div>
+
+          <div class="cmd" data-cmd-id="ver-flush-dns">
+            <div class="cmd-bar">
+              <span>Mac &mdash; 4. Flush macOS DNS cache after adding UniFi DNS records</span>
+              <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+            </div>
+            <pre data-tpl="sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder&#10;curl -I http://{{BASE_DOMAIN}}"></pre>
+          </div>
+        </section>
+
+        <!-- SLIDE: WIRING (BOTH MODES) -->
+        <section class="slide" data-modes="auto,manual" data-label="6. Wire Apps">
+          <h1>5-Minute App Wiring</h1>
+          <p class="lead">Use internal Docker container hostnames below so inter-app traffic stays inside <code>media_net</code>.</p>
+
+          <div class="cols-2">
+            <div class="box">
+              <h3>qBittorrent &mdash; <code>qbit.<span class="val-inline" data-bind="BASE_DOMAIN"></span></code></h3>
+              <ul>
+                <li><strong>Advanced &rarr; Network interface:</strong> set to <code>tun0</code> (double kill-switch).</li>
+                <li><strong>Web UI:</strong> disable <em>Host header validation</em> if Traefik returns 401.</li>
+                <li><strong>Downloads:</strong> set <strong>Default Torrent Management Mode = Automatic</strong>, Default Save Path <code>/data/torrents</code>, Save.</li>
+                <li><strong>Categories (main left sidebar):</strong> right-click Categories &rarr; add <code>movies</code>, <code>tv</code>, <code>music</code>.</li>
+              </ul>
+            </div>
+
+            <div class="box">
+              <h3>Prowlarr + FlareSolverr</h3>
+              <ul>
+                <li><strong>Indexer Proxy &rarr; FlareSolverr:</strong> host <code>http://flaresolverr:8191</code>, tag <code>flaresolverr</code>.</li>
+                <li><strong>Settings &rarr; Apps:</strong> Prowlarr Server <code>http://prowlarr:9696</code>; Sonarr <code>http://sonarr:8989</code>, Radarr <code>http://radarr:7878</code>, Lidarr <code>http://lidarr:8686</code>.</li>
+              </ul>
+            </div>
+
+            <div class="box">
+              <h3>Sonarr / Radarr / Lidarr / Bazarr / Cleanuparr</h3>
+              <ul>
+                <li><strong>*arr Download Client:</strong> qBittorrent host <code>gluetun</code>, port <code>8080</code>. Roots: <code>/data/tv</code>, <code>/data/movies</code>, <code>/data/music</code>.</li>
+                <li><strong>Bazarr:</strong> link Sonarr/Radarr; leave <em>Path Mappings</em> empty; add <code>opensubtitlescom</code> / <code>Subdl</code>; set default Language Profile under <em>Settings &rarr; Languages &rarr; Default Settings</em>.</li>
+                <li><strong>Cleanuparr:</strong> add *arr under <em>Media Managers</em>, qBit (<code>http://gluetun:8080</code>) under <em>Download Clients</em>; enable <em>Queue Cleaner</em> + <em>Malware Blocker</em> with <code>https://cleanuparr.pages.dev/static/blacklist_permissive</code>.</li>
+              </ul>
+            </div>
+
+            <div class="box">
+              <h3>Jellyfin (NVIDIA NVENC), Seerr &amp; Navidrome</h3>
+              <ul>
+                <li><strong>Jellyfin:</strong> libraries <code>/data/movies</code> &amp; <code>/data/tv</code>. Transcoding &rarr; <strong>NVIDIA NVENC</strong>; enable codecs supported by your GPU + <em>Enable hardware tone mapping</em>.</li>
+                <li><strong>Seerr:</strong> connect <code>http://jellyfin:8096</code>, <code>http://sonarr:8989</code>, <code>http://radarr:7878</code>. (First boot takes ~60s.)</li>
+                <li><strong>Navidrome:</strong> reads <code>/music</code> automatically.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE: URLS & GOTCHAS (BOTH MODES) -->
+        <section class="slide" data-modes="auto,manual" data-label="7. URLs + Fixes">
+          <h1>Live URLs &amp; Battle-Tested Gotchas</h1>
+          <p class="lead">Open <code>http://<span class="val-inline" data-bind="BASE_DOMAIN"></span></code> for Homepage. Every snag solved during real deployment is captured below for future rebuilds.</p>
+
+          <div class="cols-2">
+            <div>
+              <table>
+                <thead>
+                  <tr><th>Service</th><th>URL</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Homepage</td><td><code>http://<span class="val-inline" data-bind="BASE_DOMAIN"></span></code></td></tr>
+                  <tr><td>Jellyfin / Seerr</td><td><code>jellyfin.</code> / <code>seerr.<span class="val-inline" data-bind="BASE_DOMAIN"></span></code></td></tr>
+                  <tr><td>Navidrome</td><td><code>music.<span class="val-inline" data-bind="BASE_DOMAIN"></span></code></td></tr>
+                  <tr><td>Sonarr / Radarr</td><td><code>sonarr.</code> / <code>radarr.<span class="val-inline" data-bind="BASE_DOMAIN"></span></code></td></tr>
+                  <tr><td>Lidarr / Bazarr</td><td><code>lidarr.</code> / <code>bazarr.<span class="val-inline" data-bind="BASE_DOMAIN"></span></code></td></tr>
+                  <tr><td>Prowlarr / Cleanuparr</td><td><code>prowlarr.</code> / <code>cleanuparr.<span class="val-inline" data-bind="BASE_DOMAIN"></span></code></td></tr>
+                  <tr><td>qBittorrent / Traefik</td><td><code>qbit.</code> / <code>traefik.<span class="val-inline" data-bind="BASE_DOMAIN"></span></code></td></tr>
+                </tbody>
+              </table>
+
+              <div class="cmd" data-cmd-id="reload-hp" style="margin-top:14px;">
+                <div class="cmd-bar">
+                  <span>Enable Homepage API widgets (after pasting keys in vault.yml)</span>
+                  <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+                </div>
+                <pre><code>make vault-edit && make lxc</code></pre>
+              </div>
+            </div>
+
+            <div class="box">
+              <h3>Gotchas Already Solved</h3>
+              <ul>
+                <li><strong>Browser can't open <code>*.home.lan</code> while <code>curl</code> works:</strong> Disable browser <em>Secure DNS / DoH</em>, allow browser in macOS <em>Privacy &rarr; Local Network</em>, clear <code>chrome://net-internals/#dns</code>, and use <code>http://</code>.</li>
+                <li><strong>Gluetun connected in wg-easy but unhealthy:</strong> Needs <code>WIREGUARD_PRESHARED_KEY</code>, exact <strong>IPv4-only</strong> <code>WG_CLIENT_ADDRESS</code> (no IPv6), <code>WIREGUARD_MTU=1280</code>, and <code>DOT=off</code>.</li>
+                <li><strong>Homepage red Docker dots:</strong> Uses <code>PGID=${DOCKER_GID}</code> because Homepage's <code>su-exec</code> drops <code>group_add</code>.</li>
+                <li><strong>Jellyfin GPU in LXC with <code>no-cgroups = true</code>:</strong> Requires both <code>devices:</code> (<code>/dev/nvidia*</code>) and <code>deploy:</code> (<code>[gpu, compute, video, utility]</code>).</li>
+                <li><strong>Bazarr:</strong> Never route via Gluetun (subtitle sites block VPN IPs).</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const VARS_KEY = 'lazyarr-vars-v7';
+    const COPIED_KEY = 'lazyarr-copied-v7';
+    const MODE_KEY = 'lazyarr-mode-v7';
+
+    const defaults = {
+      CTID: '200',
+      LXC_IP: '192.168.1.50',
+      TANK_PATH: '/tank/subvol-100-disk-0',
+      LXC_MP: '/mnt/storage',
+      NVIDIA_RUN: 'NVIDIA-Linux-x86_64-550.xx.xx.run',
+      BASE_DOMAIN: 'home.lan',
+      LOCAL_SUBNET: '192.168.1.0/24'
+    };
+
+    let vars = { ...defaults };
+    let copied = {};
+    let mode = 'auto';
+    let current = 0;
+
+    try {
+      Object.assign(vars, JSON.parse(localStorage.getItem(VARS_KEY) || '{}'));
+      copied = JSON.parse(localStorage.getItem(COPIED_KEY) || '{}');
+      mode = localStorage.getItem(MODE_KEY) || 'auto';
+    } catch {}
+
+    const allSlides = Array.from(document.querySelectorAll('.slide'));
+    const stepTabs = document.getElementById('stepTabs');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const copyCounter = document.getElementById('copyCounter');
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function activeSlides() {
+      return allSlides.filter(s => s.dataset.modes.split(',').includes(mode));
+    }
+
+    function renderVars() {
+      document.querySelectorAll('pre[data-tpl]').forEach(pre => {
+        const raw = pre.dataset.tpl;
+        const renderedHtml = escHtml(raw).replace(/\{\{(\w+)\}\}/g, (_, k) => {
+          return `<span class="v">${escHtml(vars[k] || '')}</span>`;
+        });
+        pre.innerHTML = `<code>${renderedHtml}</code>`;
+      });
+
+      document.querySelectorAll('.cmd-bar span').forEach(span => {
+        if (!span.dataset.tplBar) span.dataset.tplBar = span.textContent;
+        span.textContent = span.dataset.tplBar.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] || '');
+      });
+
+      document.querySelectorAll('[data-bind]').forEach(el => {
+        el.textContent = vars[el.dataset.bind] || '';
+      });
+    }
+
+    function updateCopiedUI() {
+      const visible = activeSlides();
+      let totalCmds = 0;
+      let doneCmds = 0;
+
+      document.querySelectorAll('.cmd[data-cmd-id]').forEach(block => {
+        const id = block.dataset.cmdId;
+        const isDone = Boolean(copied[id]);
+        block.classList.toggle('is-copied', isDone);
+        const btn = block.querySelector('.copy-btn');
+        if (btn) btn.textContent = isDone ? 'Copied \u2713' : 'Copy';
+      });
+
+      visible.forEach(s => {
+        const cmds = s.querySelectorAll('.cmd[data-cmd-id]');
+        totalCmds += cmds.length;
+        cmds.forEach(c => { if (copied[c.dataset.cmdId]) doneCmds++; });
+      });
+
+      copyCounter.textContent = `${doneCmds}/${totalCmds} copied`;
+      renderTabs();
+    }
+
+    function slideDone(slide) {
+      const cmds = Array.from(slide.querySelectorAll('.cmd[data-cmd-id]'));
+      return cmds.length > 0 && cmds.every(c => Boolean(copied[c.dataset.cmdId]));
+    }
+
+    function renderTabs() {
+      const list = activeSlides();
+      stepTabs.innerHTML = '';
+      list.forEach((s, idx) => {
+        const btn = document.createElement('button');
+        const label = s.dataset.label.replace(/^\d+\.\s*/, `${idx + 1}. `);
+        const done = slideDone(s);
+        btn.className = 'step-tab' + (idx === current ? ' active' : '') + (done ? ' done' : '');
+        btn.textContent = done ? `${label} \u2713` : label;
+        btn.onclick = () => show(idx);
+        stepTabs.appendChild(btn);
+      });
+    }
+
+    function show(idx) {
+      const list = activeSlides();
+      current = Math.max(0, Math.min(list.length - 1, idx));
+      allSlides.forEach(s => s.classList.remove('active'));
+      list[current].classList.add('active');
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === list.length - 1;
+      renderTabs();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function go(delta) { show(current + delta); }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      try { localStorage.setItem(MODE_KEY, mode); } catch {}
+      document.getElementById('modeAuto').classList.toggle('active', mode === 'auto');
+      document.getElementById('modeManual').classList.toggle('active', mode === 'manual');
+      current = 0;
+      show(0);
+      updateCopiedUI();
+    }
+
+    function copyCmd(btn) {
+      const block = btn.closest('.cmd');
+      const id = block.dataset.cmdId;
+      const text = block.querySelector('pre').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        copied[id] = true;
+        try { localStorage.setItem(COPIED_KEY, JSON.stringify(copied)); } catch {}
+        updateCopiedUI();
+        btn.blur();
+      });
+    }
+
+    function resetCopied() {
+      copied = {};
+      try { localStorage.removeItem(COPIED_KEY); } catch {}
+      updateCopiedUI();
+    }
+
+    document.querySelectorAll('input[data-var]').forEach(inp => {
+      const k = inp.dataset.var;
+      inp.value = vars[k] || '';
+      inp.addEventListener('input', () => {
+        vars[k] = inp.value.trim();
+        try { localStorage.setItem(VARS_KEY, JSON.stringify(vars)); } catch {}
+        renderVars();
+      });
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          inp.blur();
+        }
+      });
+    });
+
+    window.addEventListener('keydown', e => {
+      const active = document.activeElement;
+      const isEditing = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
+      if (isEditing) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        e.preventDefault();
+        go(1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        go(-1);
+      }
+    }, true);
+
+    renderVars();
+    setMode(mode);
+  </script>
+</body>
+</html>

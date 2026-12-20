@@ -1,0 +1,28 @@
+# Copy to terraform.tfvars and fill in your values (terraform.tfvars is gitignored)
+
+proxmox_endpoint  = "https://192.168.1.10:8006/"
+proxmox_api_token = "terraform@pve!lazyarr=REPLACE_WITH_TOKEN_SECRET"
+proxmox_insecure  = true
+proxmox_node      = "pve"
+
+# Download Debian 13 template on Server 2 first if needed:
+#   pveam update
+#   pveam available --section system | grep debian-13
+#   pveam download local debian-13-standard_13.6-1_amd64.tar.zst
+lxc_template_file_id = "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst"
+
+lxc_vm_id          = 200
+lxc_hostname       = "lazyarr"
+lxc_cores          = 2
+lxc_memory_mb      = 4096
+lxc_swap_mb        = 2048
+lxc_disk_datastore = "local-lvm"
+lxc_disk_size_gb   = 20
+
+lxc_bridge      = "vmbr0"
+lxc_ipv4_cidr   = "192.168.1.50/24"
+lxc_gateway     = "192.168.1.1"
+lxc_dns_servers = ["192.168.1.1", "1.1.1.1"]
+
+# Paste your SSH public key (~/.ssh/id_ed25519.pub)
+lxc_ssh_public_key = "ssh-ed25519 AAAA... you@workstation"

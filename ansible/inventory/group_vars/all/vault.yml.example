@@ -1,0 +1,24 @@
+---
+# Copy to vault.yml, fill in your secrets, then encrypt with:
+#   ansible-vault encrypt ansible/inventory/group_vars/all/vault.yml
+# (vault.yml is gitignored so unencrypted drafts never leak to Git)
+
+# From your wg-easy client .conf file
+vault_wg_server_public_key: "REPLACE_WITH_SERVER_PUBLIC_KEY"
+vault_wg_client_private_key: "REPLACE_WITH_CLIENT_PRIVATE_KEY"
+# Optional: only set if your wg-easy .conf has PresharedKey (also uncomment in docker-compose.yml)
+vault_wg_preshared_key: ""
+
+# Optional: Cloudflare DNS-01 token for Let's Encrypt HTTPS
+vault_cf_dns_api_token: ""
+
+# Optional: Homepage live widget API keys (fill after first boot)
+vault_homepage_jellyfin_key: ""
+vault_homepage_seerr_key: ""
+vault_homepage_sonarr_key: ""
+vault_homepage_radarr_key: ""
+vault_homepage_lidarr_key: ""
+vault_homepage_bazarr_key: ""
+vault_homepage_prowlarr_key: ""
+vault_homepage_qbit_user: "admin"
+vault_homepage_qbit_pass: ""

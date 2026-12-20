@@ -1,0 +1,9 @@
+---
+- name: Full LazyArr Deployment Pipeline
+  ansible.builtin.import_playbook: 01-proxmox-host.yml
+
+- name: Configure Media LXC & Start Docker Stack
+  ansible.builtin.import_playbook: 02-media-lxc.yml
+
+- name: Verify VPN & Intel iGPU
+  ansible.builtin.import_playbook: 03-verify.yml

@@ -1,0 +1,45 @@
+# Declarative Traefik Static Configuration (v3)
+# Default mode: Zero-setup LAN HTTP on port 80.
+# Every service with `traefik.enable=true` in docker-compose.yml is discovered automatically.
+
+api:
+  dashboard: true
+  insecure: true # Allows internal Homepage widget & LAN dashboard access (keep firewall-restricted to LAN)
+
+entryPoints:
+  web:
+    address: ":80"
+    # --- OPTIONAL: Uncomment to redirect all HTTP -> HTTPS once certs are enabled ---
+    # http:
+    #   redirections:
+    #     entryPoint:
+    #       to: websecure
+    #       scheme: https
+
+  websecure:
+    address: ":443"
+
+providers:
+  docker:
+    endpoint: "unix:///var/run/docker.sock"
+    exposedByDefault: false
+    network: media_net
+
+log:
+  level: INFO
+
+# --- OPTIONAL: Automatic Let's Encrypt HTTPS via Cloudflare DNS-01 ---
+# 1. Set BASE_DOMAIN=media.yourdomain.com, URL_SCHEME=https, and CF_DNS_API_TOKEN in .env
+# 2. Uncomment CF_DNS_API_TOKEN on traefik in docker-compose.yml
+# 3. Uncomment the block below and switch router entrypoints from `web` to `websecure` + `tls.certresolver=cloudflare`
+#
+# certificatesResolvers:
+#   cloudflare:
+#     acme:
+#       email: you@yourdomain.com
+#       storage: /acme.json
+#       dnsChallenge:
+#         provider: cloudflare
+#         resolvers:
+#           - "1.1.1.1:53"
+#           - "8.8.8.8:53"

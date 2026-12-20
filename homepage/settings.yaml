@@ -1,0 +1,24 @@
+---
+title: Homelab Media Stack
+theme: dark
+color: slate
+headerStyle: boxedWidgets
+statusStyle: dot
+hideVersion: true
+useEqualHeights: true
+
+quicklaunch:
+  searchDescriptions: true
+  hideInternetSearch: true
+  showSearchSuggestions: true
+
+layout:
+  Media:
+    style: row
+    columns: 3
+  Automation:
+    style: row
+    columns: 3
+  Downloads & Network:
+    style: row
+    columns: 3
