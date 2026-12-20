@@ -2,7 +2,7 @@
 
 > Personal Infrastructure-as-Code (**Terraform + Ansible + Docker Compose**) repository for provisioning a lazy, all-in-one self-hosted `*arr` media stack on my personal Proxmox VE server. All personal IPs, hostnames, paths, and credentials are excluded and replaced with generic placeholders.
 
-14-service Docker Compose media stack deployed inside **one unprivileged Debian 13 LXC** on Proxmox VE 9:
+16-service Docker Compose media stack deployed inside **one unprivileged Debian 13 LXC** on Proxmox VE 9:
 - **Zero `:latest` tags** — every Docker image, Terraform provider, and Ansible collection is pinned.
 - **Direct local bind-mount** (`/tank/subvol-100-disk-0 → /mnt/storage`, stack uses `/mnt/storage/media`) — full local disk speed, instant hardlinks, zero NFS overhead.
 - **Shared host-owned NVIDIA GPU (NVENC)** for Jellyfin alongside other GPU-sharing LXCs.
@@ -21,6 +21,8 @@
 | **Dashboard** | Homepage | `ghcr.io/gethomepage/homepage:v2.10.0` | `http://<BASE_DOMAIN>` | `http://homepage:3000` |
 | **VPN** | Gluetun | `qmcgaw/gluetun:v3.41.3` | *(gateway)* | `http://gluetun:8080` *(qBit)* |
 | **Downloader** | qBittorrent | `lscr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls494` | `http://qbit.<BASE_DOMAIN>` | `http://gluetun:8080` |
+| **Soulseek** | slskd | `slskd/slskd:0.26.2` | `http://slskd.<BASE_DOMAIN>` | `http://gluetun:5030` |
+| **Music Bridge** | Soularr | `mrusse08/soularr:v1.2.3` | *(worker)* | *(Lidarr ↔ slskd)* |
 | **Indexer** | Prowlarr | `lscr.io/linuxserver/prowlarr:3.1.0.5799-ls173` | `http://prowlarr.<BASE_DOMAIN>` | `http://prowlarr:9696` |
 | **CF Solver** | FlareSolverr | `alexfozor/flaresolverr:pr-1300` | *(internal)* | `http://flaresolverr:8191` |
 | **Cleanup** | Cleanuparr | `ghcr.io/cleanuparr/cleanuparr:2.11.1` | `http://cleanuparr.<BASE_DOMAIN>` | `http://cleanuparr:11011` |
@@ -147,6 +149,9 @@ make lxc && make verify
 7. **Seerr (`http://seerr.<BASE_DOMAIN>`)**:
    - Connect Jellyfin (`http://jellyfin:8096`), Sonarr (`http://sonarr:8989`), Radarr (`http://radarr:7878`). *(First-boot DB setup takes ~60 s before becoming healthy.)*
 8. **Navidrome (`http://music.<BASE_DOMAIN>`)**: reads `/music` automatically.
+9. **slskd + Soularr (`http://slskd.<BASE_DOMAIN>`)**:
+   - Add `vault_slskd_slsk_username` / `vault_slskd_slsk_password` (any unused Soulseek login—auto-registers), `vault_slskd_web_pass`, `vault_slskd_api_key` (`openssl rand -hex 24`, >= 16 chars), and `vault_homepage_lidarr_key` (Lidarr → Settings → General) to `vault.yml`, then run `make lxc`.
+   - Search artists/albums inside **Lidarr** (mark Wanted) and Soularr automatically grabs FLAC/MP3 via `slskd` (over Gluetun VPN) and imports into `/data/music`. Use `http://slskd.<BASE_DOMAIN>` directly for manual rare-track searches.
 
 ---
 

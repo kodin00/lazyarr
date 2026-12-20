@@ -1,0 +1,28 @@
+# Managed by Ansible — slskd configuration
+soulseek:
+  username: "{{ vault_slskd_slsk_username | default('') }}"
+  password: "{{ vault_slskd_slsk_password | default('') }}"
+  listen_port: 50300
+
+directories:
+  downloads: /downloads
+  incomplete: /downloads/incomplete
+
+shares:
+  directories:
+    - /music
+
+web:
+  port: 5030
+  https:
+    disabled: true
+  authentication:
+    username: "{{ vault_slskd_web_user | default('admin') }}"
+    password: "{{ vault_slskd_web_pass | default('changeme') }}"
+{% if vault_slskd_api_key | default('') | length >= 16 %}
+    api_keys:
+      soularr:
+        key: "{{ vault_slskd_api_key }}"
+        role: readwrite
+        cidr: 0.0.0.0/0
+{% endif %}

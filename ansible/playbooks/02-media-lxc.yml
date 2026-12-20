@@ -9,6 +9,8 @@
       - traefik
       - gluetun
       - qbittorrent
+      - slskd
+      - soularr
       - prowlarr
       - cleanuparr
       - sonarr
@@ -23,6 +25,7 @@
       - torrents/movies
       - torrents/tv
       - torrents/music
+      - slskd/incomplete
       - movies
       - tv
       - music
@@ -178,6 +181,22 @@
       ansible.builtin.template:
         src: ../templates/env.j2
         dest: "{{ stack_dir }}/.env"
+        owner: "{{ puid }}"
+        group: "{{ pgid }}"
+        mode: "0600"
+
+    - name: Render slskd.yml from Ansible Vault (Soulseek credentials + API key)
+      ansible.builtin.template:
+        src: ../templates/slskd.yml.j2
+        dest: "{{ config_root }}/slskd/slskd.yml"
+        owner: "{{ puid }}"
+        group: "{{ pgid }}"
+        mode: "0600"
+
+    - name: Render Soularr config.ini from Ansible Vault (Lidarr <-> slskd)
+      ansible.builtin.template:
+        src: ../templates/soularr-config.ini.j2
+        dest: "{{ config_root }}/soularr/config.ini"
         owner: "{{ puid }}"
         group: "{{ pgid }}"
         mode: "0600"

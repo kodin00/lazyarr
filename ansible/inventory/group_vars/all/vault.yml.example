@@ -12,12 +12,22 @@ vault_wg_preshared_key: ""
 # Optional: Cloudflare DNS-01 token for Let's Encrypt HTTPS
 vault_cf_dns_api_token: ""
 
+# slskd (Soulseek) + Soularr (Lidarr -> slskd)
+# Pick any unused Soulseek username/password (Soulseek auto-registers on first login)
+vault_slskd_slsk_username: "REPLACE_WITH_SOULSEEK_USER"
+vault_slskd_slsk_password: "REPLACE_WITH_SOULSEEK_PASS"
+vault_slskd_web_user: "admin"
+vault_slskd_web_pass: "REPLACE_WITH_WEB_PASS"
+# Random hex string (`openssl rand -hex 24`) shared between slskd & Soularr
+vault_slskd_api_key: "REPLACE_WITH_RANDOM_KEY"
+# Lidarr API key (Settings -> General in Lidarr) — needed by Soularr & Homepage
+vault_homepage_lidarr_key: ""
+
 # Optional: Homepage live widget API keys (fill after first boot)
 vault_homepage_jellyfin_key: ""
 vault_homepage_seerr_key: ""
 vault_homepage_sonarr_key: ""
 vault_homepage_radarr_key: ""
-vault_homepage_lidarr_key: ""
 vault_homepage_bazarr_key: ""
 vault_homepage_prowlarr_key: ""
 vault_homepage_qbit_user: "admin"

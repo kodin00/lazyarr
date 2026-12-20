@@ -92,16 +92,22 @@ services:
       - DNS_ADDRESS=1.1.1.1
       - FIREWALL_OUTBOUND_SUBNETS=${LOCAL_SUBNET}
     ports:
-      # qBittorrent WebUI (exposed via Gluetun because qBittorrent shares this network)
+      # qBittorrent & slskd WebUIs (exposed via Gluetun because both share this VPN network)
       - "${QBIT_WEBUI_PORT:-8080}:8080"
+      - "5030:5030"
     volumes:
       - ${CONFIG_ROOT}/gluetun:/gluetun
     labels:
-      # Traefik routes qBittorrent via Gluetun because qBittorrent uses service:gluetun
+      # Traefik routes qBittorrent & slskd via Gluetun because both use service:gluetun
       - "traefik.enable=true"
       - "traefik.http.routers.qbittorrent.rule=Host(`qbit.${BASE_DOMAIN}`)"
       - "traefik.http.routers.qbittorrent.entrypoints=web"
+      - "traefik.http.routers.qbittorrent.service=qbittorrent"
       - "traefik.http.services.qbittorrent.loadbalancer.server.port=8080"
+      - "traefik.http.routers.slskd.rule=Host(`slskd.${BASE_DOMAIN}`)"
+      - "traefik.http.routers.slskd.entrypoints=web"
+      - "traefik.http.routers.slskd.service=slskd"
+      - "traefik.http.services.slskd.loadbalancer.server.port=5030"
     networks:
       - media_net
     restart: unless-stopped
@@ -125,6 +131,45 @@ services:
     volumes:
       - ${CONFIG_ROOT}/qbittorrent:/config
       - ${MEDIA_ROOT}:/data
+    restart: unless-stopped
+
+  # Soulseek P2P client (100% locked inside Gluetun VPN tunnel)
+  slskd:
+    image: slskd/slskd:0.26.2
+    container_name: slskd
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    user: "${PUID}:${PGID}"
+    environment:
+      - TZ=${TZ}
+      - SLSKD_REMOTE_CONFIGURATION=true
+      - SLSKD_UMASK=022
+    volumes:
+      - ${CONFIG_ROOT}/slskd:/app
+      - ${MEDIA_ROOT}/slskd:/downloads
+      - ${MEDIA_ROOT}/music:/music:ro
+    restart: unless-stopped
+
+  # Connects Lidarr's Wanted list to slskd (Soulseek) automatically
+  soularr:
+    image: mrusse08/soularr:v1.2.3
+    container_name: soularr
+    user: "${PUID}:${PGID}"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+      lidarr:
+        condition: service_started
+    environment:
+      - TZ=${TZ}
+      - SCRIPT_INTERVAL=300
+    volumes:
+      - ${MEDIA_ROOT}/slskd:/downloads
+      - ${CONFIG_ROOT}/soularr:/data
+    networks:
+      - media_net
     restart: unless-stopped
 
   # ===========================================================================

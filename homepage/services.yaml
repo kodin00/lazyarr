@@ -102,6 +102,12 @@
         container: cleanuparr
         siteMonitor: http://cleanuparr:11011
 
+    - Soularr:
+        icon: mdi-music-note-plus
+        description: Lidarr -> Soulseek Bridge
+        server: local-docker
+        container: soularr
+
 - Downloads & Network:
     - qBittorrent:
         icon: qbittorrent.png
@@ -114,6 +120,14 @@
         #   url: http://gluetun:8080
         #   username: "{{HOMEPAGE_VAR_QBIT_USER}}"
         #   password: "{{HOMEPAGE_VAR_QBIT_PASS}}"
+
+    - slskd:
+        icon: slskd.png
+        href: "{{HOMEPAGE_VAR_SCHEME}}://slskd.{{HOMEPAGE_VAR_DOMAIN}}"
+        description: Soulseek Client (VPN Locked)
+        server: local-docker
+        container: slskd
+        siteMonitor: http://gluetun:5030
 
     - Gluetun VPN:
         icon: gluetun.png
